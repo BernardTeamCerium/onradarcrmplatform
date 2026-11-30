@@ -1,5 +1,6 @@
 import "server-only";
 import * as ghl from "./ghl";
+import { calendarFilterOf, isClientAppointment, parseEvent } from "./apptTemplate";
 import { loadPushed, pushedEvents } from "./calendarPush";
 import { cleanPlace, samplePlace } from "./geo";
 import { leadFromTypeform, listLeads, sampleTypeformPayload } from "./leads";
@@ -114,7 +115,7 @@ function sampleDay(client: Client, date: string, today: { date: string; minutes:
       minutes: 60,
       status: "Scheduled",
       name: lead.name,
-      age: answerTo(lead.answers, /old|age/),
+      age: answerTo(lead.answers, /how old|\bage\b/),
       assets,
       assetsLabel: saved,
       city: place.city,
@@ -222,7 +223,7 @@ async function liveDays(client: Client, dates: string[], today: { date: string; 
       minutes,
       status: mapStatus(e.appointmentStatus, past),
       name: c.name,
-      age: lead ? answerTo(lead.answers, /old|age/) : undefined,
+      age: lead ? answerTo(lead.answers, /how old|\bage\b/) : undefined,
       assets: assetsFrom(saved, () => 0.5),
       assetsLabel: saved,
       city: place.city,
@@ -264,7 +265,7 @@ function fromLead(client: Client, lead: Lead | undefined, base: CalendarAppt): C
     city: lead.city ?? base.city,
     state: lead.state ?? base.state,
     source: matchSource(client, lead.source) !== OTHER ? matchSource(client, lead.source) : lead.source,
-    age: answerTo(lead.answers, /old|age/) ?? base.age,
+    age: answerTo(lead.answers, /how old|\bage\b/) ?? base.age,
     assets: base.assets ?? assetsFrom(saved, () => 0.5),
     assetsLabel: base.assetsLabel ?? saved,
     quiz: { title: lead.source, answers: lead.answers },
@@ -304,6 +305,7 @@ function leadForEvent(leads: Lead[], text: string) {
 
 async function googleAppts(client: Client, dates: string[], today: { date: string; minutes: number }, leads: Lead[], warnings: string[]) {
   const out: CalendarAppt[] = [];
+  const filter = calendarFilterOf(client);
   await Promise.all(
     client.agents.map(async (agent) => {
         // Events come from the secret iCal address, the Apps Script calendar sync, or both (same event counted once).
@@ -328,6 +330,9 @@ async function googleAppts(client: Client, dates: string[], today: { date: strin
             const minutes = ev.end ? Math.max(15, Math.round((ev.end.getTime() - ev.start.getTime()) / 60_000)) : 60;
             const past = local.date < today.date || (local.date === today.date && local.minutes + minutes <= today.minutes);
             const lead = leadForEvent(leads, `${ev.summary}\n${ev.description}\n${ev.location}`);
+            // Only client appointments: internal meetings, lunches and blocks stay off the calendar tab.
+            const tpl = parseEvent(ev.summary, ev.description, ev.location, filter.keywords);
+            if (!isClientAppointment(filter.mode, tpl, !!lead)) continue;
             const title = ev.summary.replace(/^(appointment|appt|meeting|call)\s*(with|:|-)\s*/i, "").trim();
             out.push(
               fromLead(client, lead, {
@@ -338,12 +343,16 @@ async function googleAppts(client: Client, dates: string[], today: { date: strin
                 time: hhmm(local.minutes),
                 minutes,
                 status: ev.cancelled ? "Cancelled" : past ? "Showed" : "Scheduled",
-                name: title || "Google Calendar event",
-                assets: null,
-                city: "Unknown",
-                state: "Unknown",
+                name: tpl.name || title || "Google Calendar event",
+                assets: tpl.assets ?? null,
+                assetsLabel: tpl.assetsLabel,
+                city: tpl.city ?? "Unknown",
+                state: tpl.state ?? "Unknown",
+                phone: tpl.phone,
+                email: tpl.email,
+                age: tpl.age,
                 source: "Google Calendar",
-                apptType: typeFromTitle(ev.summary) ?? typeFromTitle(ev.description),
+                apptType: typeFromTitle(tpl.type) ?? typeFromTitle(ev.summary) ?? typeFromTitle(ev.description),
               }),
             );
           }

@@ -91,7 +91,7 @@ export async function setLeadStatus(clientId: string, leadId: string, status: Le
   });
 }
 
-export type LeadScope = "all" | "email" | "typeform" | "api" | "sample";
+export type LeadScope = "all" | "email" | "typeform" | "api" | "netlify" | "sample";
 
 /** Which leads a bulk delete touches: by how they arrived, optionally only those received on or before a date. */
 export function leadMatches(l: Lead, scope: LeadScope, before?: string) {

@@ -199,6 +199,38 @@ Submissions without a valid Typeform signature are rejected, and repeat deliveri
 
 Admins also have a **Send test lead** button on the Leads page that runs a realistic sample submission through the same parser. Use it to show a live lead arriving during a demo, and delete test leads afterwards. Sibley Financial Group starts with 14 fictional sample leads.
 
+## Website lead forms (Netlify Forms)
+
+**Settings → Website lead forms (Netlify)** connects the client's Netlify sites.
+
+**Live submissions:** in each Netlify site, go to **Notifications → Form submission notifications → HTTP POST request**. Set the event to *New form submission*, the form to *Any form*, and paste the URL shown in Settings.
+
+- Every submission lands on the Leads tab with all its fields. Spam traps and Netlify's own fields (IP, user agent) are dropped.
+- The lead source is decided in this order:
+  1. The URL's `&source=` (there's one ready-made URL per marketing source, for single-source sites)
+  2. `utm_source`, in a field or in the page address
+  3. A Source field
+  4. The form's name
+- The same submission is never added twice.
+
+**Past submissions:** **Import past submissions** takes a Netlify personal access token and the site addresses, then imports every verified submission. Importing again only adds new ones.
+
+## Google Calendar: client appointments only
+
+**Settings → Agents & calendar → Client appointments only** decides which events count.
+
+- **Recommended (default):** a title with an appointment word (Appt, Appointment, Consultation; editable), an event that names a Leads-tab lead, or one with a client phone or email.
+- **Strict:** only titles with an appointment word.
+- **No filter:** every timed event.
+
+**The appointment template:**
+
+> Title: `Appt - Jane Smith - New money`
+>
+> Description: `Phone:`, `Email:`, `Location: City, ST`, `Assets:`, `Type:`, one per line
+
+This lets OnRadar read the client's details straight from the event, for the Calendar tab and the prospect bio.
+
 ## Email leads (Gmail) and other lead feeds
 
 Lead notification emails can flow into the Leads tab automatically. Admin → client → **Settings → Email leads (Gmail)** has:

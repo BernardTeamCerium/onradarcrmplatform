@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { leadFromEmail } from "@/lib/inbound";
 import { formIdFrom, importTypeform } from "@/lib/typeform";
+import { importNetlify, siteIdFrom } from "@/lib/netlifyForms";
 import { addLead, deleteLead, deleteLeads, leadFromTypeform, sampleTypeformPayload, setLeadStatus, type LeadScope } from "@/lib/leads";
 import { withBooked } from "@/lib/appointments";
 import { getClient, newId, randomSecret, updateDb } from "@/lib/store";
@@ -156,7 +157,7 @@ export async function importTypeformResponses(form: FormData) {
   redirect(back(msg));
 }
 
-const SCOPES: LeadScope[] = ["all", "email", "typeform", "api", "sample"];
+const SCOPES: LeadScope[] = ["all", "email", "typeform", "netlify", "api", "sample"];
 
 /** Bulk delete from the admin Leads page (also removes bookings made for those leads). */
 export async function bulkDeleteLeads(form: FormData) {
@@ -176,4 +177,29 @@ export async function bulkDeleteLeads(form: FormData) {
   });
   revalidatePath("/", "layout");
   redirect(back(`Deleted ${removed.size} lead${removed.size === 1 ? "" : "s"}${bookings ? ` and ${bookings} booking${bookings === 1 ? "" : "s"}` : ""}.`));
+}
+
+/** Saves Netlify API access and imports past form submissions from the client's lead-form sites. */
+export async function importNetlifySubmissions(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("clientId") ?? "");
+  const client = await getClient(id);
+  const back = (m: string) => `/admin/clients/${id}/settings?msg=${encodeURIComponent(m)}#netlify`;
+  if (!client) redirect(back("Unknown client."));
+  const token = String(form.get("token") ?? "").trim() || client.netlifyApi?.token || "";
+  const sites = String(form.get("sites") ?? "").split(/[\s,]+/).map(siteIdFrom).filter(Boolean);
+  if (!token || sites.length === 0) redirect(back("Enter a Netlify access token and at least one site."));
+  let msg: string;
+  try {
+    const r = await importNetlify(client, { token, sites });
+    msg = `Netlify import: ${r.read} submissions read, ${r.added} new leads added, ${r.skipped} already here.`;
+  } catch (err) {
+    msg = `Netlify import failed: ${(err as Error).message}`;
+  }
+  await updateDb((db) => {
+    const c = db.clients.find((x) => x.id === id);
+    if (c) c.netlifyApi = { token, sites, lastImportAt: new Date().toISOString(), lastResult: msg };
+  });
+  revalidatePath("/", "layout");
+  redirect(back(msg));
 }

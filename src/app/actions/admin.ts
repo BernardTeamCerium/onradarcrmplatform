@@ -468,3 +468,17 @@ export async function disconnectSheet(form: FormData) {
   revalidatePath("/", "layout");
   redirect(settingsPath(id, "Reporting sheet disconnected. Its numbers no longer show (remove the script from the sheet too).") + "#sheet");
 }
+
+/** Which Google Calendar events count as client appointments. */
+export async function saveCalendarFilter(form: FormData) {
+  await requireAdmin();
+  const id = str(form, "clientId");
+  const mode = str(form, "mode");
+  const keywords = str(form, "keywords").split(",").map((k) => k.trim()).filter(Boolean).slice(0, 20);
+  if (!["smart", "keywords", "all"].includes(mode)) redirect(settingsPath(id, "Choose which events count.") + "#appt-filter");
+  if (mode === "keywords" && keywords.length === 0) redirect(settingsPath(id, "Add at least one title word.") + "#appt-filter");
+  await mutateClient(id, (c) => {
+    c.calendarFilter = { mode: mode as "smart" | "keywords" | "all", keywords };
+  });
+  redirect(settingsPath(id, "Calendar filter saved.") + "#appt-filter");
+}

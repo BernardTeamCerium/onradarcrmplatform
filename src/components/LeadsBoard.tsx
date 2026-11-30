@@ -380,7 +380,7 @@ export function LeadsBoard({
                 />
               </div>
               <div>
-                <h3 style={{ marginBottom: 8 }}>{selected.channel === "email" || selected.channel === "manual" ? "Details from the email" : "Quiz responses"}</h3>
+                <h3 style={{ marginBottom: 8 }}>{selected.channel === "email" || selected.channel === "manual" ? "Details from the email" : selected.channel === "netlify" || selected.channel === "api" ? "Form details" : "Quiz responses"}</h3>
                 <dl className="qa">
                   {selected.answers.map((a, i) => (
                     <div key={i}>

@@ -46,7 +46,8 @@ export function calendarSyncScript(endpoint: string, agentName: string) {
 const ENDPOINT = ${JSON.stringify(endpoint)};
 // "primary" = the signed-in person's own calendar. If you're an assistant, put the agent's email address here.
 const CALENDAR_ID = "primary";
-// Leave blank to send every timed event, or e.g. "appt" to send only events whose title contains that word.
+// Leave blank: OnRadar keeps only client appointments itself (Settings → Agents & calendar). Or put a word, e.g. "appt",
+// to send only events whose title contains it (keeps personal events out of OnRadar entirely).
 const ONLY_IF_TITLE_HAS = "";
 const DAYS_BACK = 14;
 const DAYS_AHEAD = 60;

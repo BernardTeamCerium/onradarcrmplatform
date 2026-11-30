@@ -63,7 +63,7 @@ export function sampleProfile(rand: () => number, answers: QuizAnswer[], assets:
   const existingClient = apptType === "Policy review" || apptType === "Annuity review" || (apptType === "Beneficiary & estate review" && rand() < 0.5);
   const married = rand() < 0.68;
   // Spouse age sits near the prospect's own age band.
-  const ageBand = ans(/old|age/).match(/\d+/g)?.map(Number) ?? [60];
+  const ageBand = ans(/how old|\bage\b/).match(/\d+/g)?.map(Number) ?? [60];
   const ownAge = ageBand.length > 1 ? (ageBand[0] + ageBand[1]) / 2 : ageBand[0] + 2;
   const retired = /already retired/i.test(retire);
   const base = assets ?? 250_000;

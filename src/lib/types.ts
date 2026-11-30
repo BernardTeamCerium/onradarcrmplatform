@@ -117,6 +117,10 @@ export interface Client {
   /** Monday.com deals board (past and current prospects) shown on the Pipeline tab. */
   monday?: MondayConfig;
   typeformApi?: { token: string; formIds: string[]; region: "us" | "eu"; lastImportAt?: string; lastResult?: string };
+  /** Netlify API access for importing past form submissions from the client's lead-form sites. */
+  netlifyApi?: { token: string; sites: string[]; lastImportAt?: string; lastResult?: string };
+  /** Which Google Calendar events count as client appointments (default: "smart" with the default keywords). */
+  calendarFilter?: { mode: "smart" | "keywords" | "all"; keywords: string[] };
   /** Key that lets the Gmail script and other tools post leads for this client. */
   inboundKey: string;
   /** Agents whose calendars show on the Calendar tab. */
@@ -219,7 +223,7 @@ export interface Lead {
   receivedAt: string;
   answers: QuizAnswer[];
   /** How the lead arrived. */
-  channel?: "typeform" | "email" | "api" | "manual";
+  channel?: "typeform" | "email" | "api" | "manual" | "netlify";
   /** Typeform response token or email Message-ID, used to ignore duplicate deliveries. */
   externalId?: string;
   test?: boolean;

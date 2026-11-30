@@ -25,6 +25,7 @@ export default async function AdminLeadsPage({ params, searchParams }: { params:
     ["all", "All leads", all.length],
     ["email", "Email leads (Gmail)", n((l) => l.channel === "email")],
     ["typeform", "Typeform quiz leads", n((l) => (l.channel ?? "typeform") === "typeform")],
+    ["netlify", "Website form leads (Netlify)", n((l) => l.channel === "netlify")],
     ["api", "Webhook / Zapier leads", n((l) => l.channel === "api")],
     ["sample", "Sample and test leads", n(isSampleLead)],
   ];

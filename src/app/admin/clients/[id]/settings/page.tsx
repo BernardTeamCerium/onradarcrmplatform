@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { ClientHeader } from "@/components/ClientHeader";
 import { ClientTabs } from "@/components/ClientTabs";
-import { importEmailLead, importTypeformResponses, regenerateInboundKey, regenerateTypeformSecret } from "@/app/actions/leads";
+import { importEmailLead, importNetlifySubmissions, importTypeformResponses, regenerateInboundKey, regenerateTypeformSecret } from "@/app/actions/leads";
 import { gmailScript } from "@/lib/inbound";
 import { calendarSyncScript, loadPushed } from "@/lib/calendarPush";
 import { CopyButton } from "@/components/CopyButton";
@@ -16,6 +16,7 @@ import {
   deleteClient,
   goLive,
   saveClientTabs,
+  saveCalendarFilter,
   disconnectSheet,
   savePipelineStages,
   deleteSpend,
@@ -40,6 +41,7 @@ import { loadSnapshot } from "@/lib/monday";
 import { stagesFor, STUCK_DAYS } from "@/lib/stages";
 import { loadSheet, METRIC_LABEL, sheetScript } from "@/lib/sheet";
 import { HIDEABLE_TABS } from "@/lib/tabs";
+import { calendarFilterOf, TEMPLATE_DESCRIPTION, TEMPLATE_TITLE } from "@/lib/apptTemplate";
 import { loadProduction } from "@/lib/production";
 import type { YearRecord } from "@/lib/types";
 
@@ -75,6 +77,8 @@ export default async function ClientSettings({
   const calendarPushUrl = (agentId: string) => `${origin}/api/calendar/${id}/push?key=${client.inboundKey}&agent=${encodeURIComponent(agentId)}`;
   const sheet = await loadSheet(id);
   const sheetUrl = `${origin}/api/reports/${id}/sheet?key=${client.inboundKey}`;
+  const netlifyUrl = (source?: string) => `${origin}/api/leads/${id}/netlify?key=${client.inboundKey}${source ? `&source=${encodeURIComponent(source)}` : ""}`;
+  const calFilter = calendarFilterOf(client);
   const productionEmailUrl = `${origin}/api/production/${id}/email?key=${client.inboundKey}`;
   const monday = client.monday;
   const mondaySnap = monday ? await loadSnapshot(id) : null;
@@ -113,7 +117,7 @@ export default async function ClientSettings({
         {msg && <p className="flash" role="status">{msg}</p>}
         <nav className="chips" aria-label="Jump to a setting">
           {[
-            ["go-live", "Go live"], ["sheet", "Reporting sheet"], ["client-view", "Client view"], ["crm", "CRM"], ["agents", "Agents & calendar"], ["calendar-sync", "Calendar sync script"],
+            ["go-live", "Go live"], ["sheet", "Reporting sheet"], ["client-view", "Client view"], ["crm", "CRM"], ["agents", "Agents & calendar"], ["calendar-sync", "Calendar sync script"], ["appt-filter", "Appointment template"], ["netlify", "Netlify forms"],
             ["typeform", "Typeform"], ["email-leads", "Gmail: leads"], ["production-email", "Gmail: production"], ["stages", "Pipeline stages"],
             ["monday", "Monday.com"], ["yearly", "Yearly results"], ["sources", "Sources"], ["spend", "Spend"], ["logins", "Logins"],
           ].map(([anchor, label]) => (
@@ -410,6 +414,52 @@ export default async function ClientSettings({
               })}
             </div>
           </div>
+
+          <div id="appt-filter" style={{ marginTop: 24, scrollMarginTop: 16, paddingTop: 18, borderTop: "1px solid var(--grid)" }}>
+            <h3 style={{ marginBottom: 6 }}>Client appointments only</h3>
+            <p className="small secondary" style={{ margin: "0 0 10px" }}>
+              Agents&apos; calendars also hold internal meetings, lunches and personal events. OnRadar keeps only the client appointments. The
+              easiest way to make that reliable is to book every client appointment with the template below (or set it as the event title
+              format in your booking tool): OnRadar then also reads the client&apos;s phone, email, location, assets and meeting type for the bio.
+            </p>
+            <div className="grid-2" style={{ gridTemplateColumns: "1fr 1fr", alignItems: "start", gap: 16 }}>
+              <div className="stack" style={{ gap: 8 }}>
+                <label className="field">
+                  Event title
+                  <input readOnly value={TEMPLATE_TITLE} />
+                  <span className="hint">Starts with &ldquo;Appt&rdquo;, then the client&apos;s name, then the meeting type (New money, Policy review, Annuity review, 401(k) rollover, Retirement income plan, Beneficiary &amp; estate review)</span>
+                </label>
+                <label className="field">
+                  Event description
+                  <textarea readOnly rows={5} value={TEMPLATE_DESCRIPTION} style={{ height: "auto", padding: 10 }} />
+                  <span className="hint">Any of these lines that are known; others can be left out. Notes can go below them.</span>
+                </label>
+                <span><CopyButton text={`Title: ${TEMPLATE_TITLE}\n\nDescription:\n${TEMPLATE_DESCRIPTION}`} label="Copy template" /></span>
+              </div>
+              <form action={saveCalendarFilter} className="stack" style={{ gap: 10 }}>
+                <input type="hidden" name="clientId" value={id} />
+                <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
+                  <legend className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Which events count as client appointments</legend>
+                  <label className="checkbox">
+                    <input type="radio" name="mode" value="smart" defaultChecked={calFilter.mode === "smart"} /> Recommended: titles with an appointment word, or events
+                    that name a lead from the Leads tab or include a client phone/email
+                  </label>
+                  <label className="checkbox">
+                    <input type="radio" name="mode" value="keywords" defaultChecked={calFilter.mode === "keywords"} /> Strict: only titles with an appointment word
+                  </label>
+                  <label className="checkbox">
+                    <input type="radio" name="mode" value="all" defaultChecked={calFilter.mode === "all"} /> Every timed event (no filter)
+                  </label>
+                </fieldset>
+                <label className="field">
+                  Appointment words
+                  <input name="keywords" defaultValue={calFilter.keywords.join(", ")} />
+                  <span className="hint">Comma-separated; not case-sensitive. A title containing any of them counts.</span>
+                </label>
+                <div><button className="btn primary" type="submit">Save filter</button></div>
+              </form>
+            </div>
+          </div>
         </section>
 
         {/* Marketing sources */}
@@ -570,6 +620,69 @@ export default async function ClientSettings({
         </section>
 
         {/* Email leads */}
+        {/* Netlify forms */}
+        <section className="card" id="netlify">
+          <div className="card-head">
+            <div>
+              <h2>Website lead forms (Netlify)</h2>
+              <p className="muted small">
+                Every submission on the client&apos;s Netlify lead forms lands on the Leads tab the moment it&apos;s sent, with every field the
+                visitor filled in. Duplicates are ignored. Set this up once per Netlify site (it covers every form on that site).
+              </p>
+            </div>
+            <Link className="btn sm" href={`/admin/clients/${id}/leads`}>Open leads</Link>
+          </div>
+          <h3 style={{ marginBottom: 6 }}>Connect a site (2 minutes per site)</h3>
+          <ol className="small secondary" style={{ margin: "0 0 12px", paddingLeft: 18, display: "grid", gap: 4 }}>
+            <li>In Netlify, open the lead-form site → <b>Project configuration</b> (or Site configuration) → <b>Notifications</b> → <b>Emails and webhooks</b>.</li>
+            <li>Under <b>Form submission notifications</b> click <b>Add notification</b> → <b>HTTP POST request</b>.</li>
+            <li>
+              Event: <b>New form submission</b>. URL to notify: copy the address below that matches the site&apos;s lead source. Form: <b>Any form</b>.
+              Leave the JWS secret token blank. Save.
+            </li>
+            <li>Send a test entry through the form: it shows on the Leads tab within seconds.</li>
+          </ol>
+          <div className="table-wrap">
+            <table className="compact">
+              <thead><tr><th>Lead source for that site</th><th>URL to notify</th><th /></tr></thead>
+              <tbody>
+                <tr>
+                  <td><b>Work it out per lead</b><div className="muted small">From utm_source, a Source field or the form&apos;s name</div></td>
+                  <td><code className="small" style={{ wordBreak: "break-all", whiteSpace: "normal" }}>{netlifyUrl()}</code></td>
+                  <td><CopyButton text={netlifyUrl()} label="Copy" /></td>
+                </tr>
+                {client.sources.map((src) => (
+                  <tr key={src.name}>
+                    <td><b>{src.name}</b><div className="muted small">Every lead from that site</div></td>
+                    <td><code className="small" style={{ wordBreak: "break-all", whiteSpace: "normal" }}>{netlifyUrl(src.name)}</code></td>
+                    <td><CopyButton text={netlifyUrl(src.name)} label="Copy" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="small muted" style={{ marginTop: 6 }}>These addresses contain the client&apos;s private key: only paste them into Netlify.</p>
+
+          <h3 style={{ margin: "18px 0 6px" }}>Bring in past submissions</h3>
+          <form action={importNetlifySubmissions} className="stack" style={{ gap: 10 }}>
+            <input type="hidden" name="clientId" value={id} />
+            <div className="form-grid">
+              <label className="field">
+                Netlify personal access token
+                <input name="token" type="password" autoComplete="off" placeholder={client.netlifyApi?.token ? "Leave blank to keep the saved token" : "nfp_…"} />
+                <span className="hint">Netlify → your avatar → User settings → Applications → Personal access tokens → New access token</span>
+              </label>
+              <label className="field">
+                Sites
+                <input name="sites" defaultValue={client.netlifyApi?.sites.join(", ") ?? ""} placeholder="sfg-landing.netlify.app, sfg-tv.netlify.app" />
+                <span className="hint">The Netlify address (or site ID) of each lead-form site, comma-separated</span>
+              </label>
+            </div>
+            {client.netlifyApi?.lastResult && <p className="small secondary" style={{ margin: 0 }}>Last import: {client.netlifyApi.lastResult}</p>}
+            <div><button className="btn primary" type="submit">Import past submissions</button></div>
+          </form>
+        </section>
+
         <section className="card" id="email-leads">
           <div className="card-head">
             <div>

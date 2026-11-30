@@ -141,9 +141,9 @@ input, select, textarea {
 }
 input::placeholder { color: var(--ink-muted); opacity: .7; }
 input[type="color"] { padding: 2px; width: 56px; }
-input[type="checkbox"] { width: 16px; height: 16px; }
+input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; flex: none; padding: 0; }
 input[type="file"] { padding: 6px; height: auto; }
-.checkbox { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); }
+.checkbox { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .form-actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
 
