@@ -30,7 +30,7 @@ export default async function AdminEnginePage({
       </p>
       <div className="stack">
         <ClientHeader client={client} subtitle="Outreach activity: texts, emails, calls and conversations" />
-        <ClientTabs base={`/admin/clients/${id}`} active="engine" admin />
+        <ClientTabs base={`/admin/clients/${id}`} active="dashboard" admin />
         <EngineView client={client} range={resolveRange((await searchParams).range)} basePath={`/admin/clients/${id}/engine`} />
       </div>
     </AppShell>

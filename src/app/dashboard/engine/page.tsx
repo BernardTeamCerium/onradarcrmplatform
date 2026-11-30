@@ -20,7 +20,7 @@ export default async function ClientEnginePage({ searchParams }: { searchParams:
     <AppShell user={user} client={client} active="dashboard">
       <div className="stack">
         <ClientHeader client={client} subtitle="Outreach activity: texts, emails, calls and conversations" />
-        <ClientTabs base="/dashboard" active="engine" hidden={client.hiddenTabs} />
+        <ClientTabs base="/dashboard" active="dashboard" hidden={client.hiddenTabs} />
         <EngineView client={client} range={resolveRange((await searchParams).range)} basePath="/dashboard/engine" />
       </div>
     </AppShell>

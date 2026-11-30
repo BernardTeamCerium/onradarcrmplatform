@@ -16,8 +16,20 @@ const FIELDS: { key: keyof Values; label: string; money?: boolean; hint: string 
 const show = (v: number | undefined, money?: boolean) => (v === undefined ? "" : money ? v.toLocaleString("en-US") : String(v));
 
 /** Pick a month, type the five numbers, save. Choosing a month fills in what was already entered. */
-export function MonthlyForm({ clientId, returnTo, months, entries }: { clientId: string; returnTo: string; months: { value: string; label: string }[]; entries: Record<string, Values> }) {
-  const [month, setMonth] = useState(months[0]?.value ?? "");
+export function MonthlyForm({
+  clientId,
+  returnTo,
+  months,
+  entries,
+  initialMonth,
+}: {
+  clientId: string;
+  returnTo: string;
+  months: { value: string; label: string }[];
+  entries: Record<string, Values>;
+  initialMonth?: string;
+}) {
+  const [month, setMonth] = useState(initialMonth && months.some((m) => m.value === initialMonth) ? initialMonth : months[0]?.value ?? "");
   const current = entries[month] ?? {};
   return (
     <form action={saveMonthlyNumbers} className="stack" style={{ gap: 12 }} key={month}>

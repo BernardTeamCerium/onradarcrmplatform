@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getDashboardData } from "@/lib/metrics";
 import { count, money, shortDate } from "@/lib/format";
 import type { DateRange } from "@/lib/ranges";
@@ -50,7 +51,7 @@ export async function ClientDashboard({
         subtitle={`${range.label} · ${shortDate(range.start.toISOString().slice(0, 10))} – ${shortDate(lastDay)}`}
       >
         {data.sheet ? (
-          <span className="badge"><span className="dot" style={{ background: "var(--good)" }} />Live from reporting sheet</span>
+          <span className="badge"><span className="dot" style={{ background: "var(--good)" }} />{data.sheet.url ? "Live from reporting sheet" : "Live from monthly numbers"}</span>
         ) : data.source === "ghl" ? (
           <span className="badge"><span className="dot" style={{ background: "var(--good)" }} />Live from OnRadar CRM</span>
         ) : data.source === "own" ? (
@@ -68,7 +69,12 @@ export async function ClientDashboard({
         <p key={w} className="notice">{w}</p>
       ))}
 
-      <MonthlySummary client={client} range={range} returnTo={`${basePath}?range=${range.key}`} msg={msg} />
+      <MonthlySummary client={client} range={range} base={basePath} msg={msg} />
+
+      <div className="row" style={{ justifyContent: "space-between", marginTop: 8 }}>
+        <h2 style={{ margin: 0 }}>Marketing &amp; leads</h2>
+        {(adminView || data.source === "ghl") && <Link className="small" href={`${basePath}/engine`}>Outreach activity: texts, emails and calls →</Link>}
+      </div>
 
       <KpiGrid metrics={data.metrics} previous={data.previous} agent={client.primaryAgent} />
 
@@ -119,7 +125,7 @@ export async function ClientDashboard({
       </div>
 
       <p className="muted small">
-        {data.sheet ? `Numbers from your reporting sheet “${data.sheet.name}” (updated ${new Date(data.sheet.syncedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: client.timeZone })}). Other numbers: ` : ""}
+        {data.sheet ? `${data.sheet.url ? `Numbers from your reporting sheet “${data.sheet.name}”` : "Numbers entered by the team"} (updated ${new Date(data.sheet.syncedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: client.timeZone })}). Other numbers: ` : ""}
         {data.source === "ghl"
           ? "Live from OnRadar CRM"
           : data.source === "own"

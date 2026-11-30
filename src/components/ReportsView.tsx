@@ -61,7 +61,7 @@ export async function ReportsView({
       <section className="card">
         <h2>Reports</h2>
         <p className="secondary">
-          Month-by-month numbers appear here once the team enters this month&apos;s numbers on the Overview (or a reporting Google Sheet is
+          Month-by-month numbers appear here once the team enters this month&apos;s numbers on the Enter numbers tab (or a reporting Google Sheet is
           connected).
         </p>
         {admin ? (

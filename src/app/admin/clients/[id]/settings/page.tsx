@@ -171,7 +171,7 @@ export default async function ClientSettings({
               <p className="muted small">
                 Keep the numbers in one Google Sheet: one row per month (or day), with columns like Marketing Spend, Leads, Appts Set,
                 Connected Appts, Applications, Submitted Premium and Paid Premium. Add Agent and Source columns to break the numbers down. Every
-                edit shows on the <b>Overview</b>, <b>Reports</b> and <b>Trends</b> within about a minute. For each column the sheet has, the
+                edit shows on the <b>Summary</b> and <b>Reports</b> tabs within about a minute. For each column the sheet has, the
                 sheet&apos;s numbers are used; everything else still comes from the CRM and OnRadar.
               </p>
             </div>
@@ -225,13 +225,13 @@ export default async function ClientSettings({
           <div className="card-head">
             <div>
               <h2>What the client sees</h2>
-              <p className="muted small">Untick tabs to keep the client&apos;s view simple. Overview always shows; you still see every tab as admin.</p>
+              <p className="muted small">Untick tabs to keep the client&apos;s view simple. Summary always shows; you still see every tab as admin.</p>
             </div>
           </div>
           <form action={saveClientTabs} className="stack" style={{ gap: 10 }}>
             <input type="hidden" name="clientId" value={id} />
             <div className="row" style={{ gap: 16 }}>
-              <label className="checkbox"><input type="checkbox" checked disabled readOnly /> Overview</label>
+              <label className="checkbox"><input type="checkbox" checked disabled readOnly /> Summary</label>
               {HIDEABLE_TABS.map((t) => (
                 <label key={t.key} className="checkbox">
                   <input type="checkbox" name="show" value={t.key} defaultChecked={!client.hiddenTabs?.includes(t.key)} /> {t.label}
@@ -754,7 +754,7 @@ export default async function ClientSettings({
             <div>
               <h2>Production emails (Gmail)</h2>
               <p className="muted small">
-                Case status emails from the IMO or carrier update the Production tab automatically. Each email is read for the case number,
+                Case status emails from the IMO or carrier update the case log and Pipeline automatically. Each email is read for the case number,
                 carrier, product, advisor, client, premium and the status in the subject. A new case number adds a case, and later emails for the
                 same number update it (an &ldquo;Issued&rdquo; or &ldquo;Paid&rdquo; status marks it paid). The advisor is matched to an agent by name, so
                 &ldquo;Christopher Troy Sibley&rdquo; is credited to Troy Sibley.
@@ -774,8 +774,8 @@ export default async function ClientSettings({
           </ol>
           <label className="field">
             Gmail script for {client.name}
-            <textarea readOnly rows={10} value={gmailScript(productionEmailUrl, "OnRadar Production", "case status emails", "Production tab")} style={{ height: "auto", padding: 10, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }} />
-            <span><CopyButton text={gmailScript(productionEmailUrl, "OnRadar Production", "case status emails", "Production tab")} /></span>
+            <textarea readOnly rows={10} value={gmailScript(productionEmailUrl, "OnRadar Production", "case status emails", "case log")} style={{ height: "auto", padding: 10, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12 }} />
+            <span><CopyButton text={gmailScript(productionEmailUrl, "OnRadar Production", "case status emails", "case log")} /></span>
             <span className="hint">The script contains this client&apos;s private key, so only paste it into your own Google account. Anyone can also paste a single email on the Production tab.</span>
           </label>
           <details style={{ marginTop: 12 }}>

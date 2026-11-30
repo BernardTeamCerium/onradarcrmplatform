@@ -178,7 +178,7 @@ export async function TrendsView({ client }: { client: Client }) {
           <p className="muted small">
             {withSheet.fromSheet.size > 0
               ? `Years with monthly numbers (${[...withSheet.fromSheet].sort().join(", ")}) use them. `
-              : merged.fromLog.size > 0 ? "Submitted, paid and chargebacks come from the Production tab. " : ""}
+              : merged.fromLog.size > 0 ? "Submitted, paid and chargebacks come from the case log. " : ""}
             Growth compares each year with the one before.{current.ytd ? ` ${current.year} is compared on its full-year pace (${pctElapsed}% of the year so far).` : ""}
           </p>
         </div>

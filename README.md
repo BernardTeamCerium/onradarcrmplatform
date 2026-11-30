@@ -19,9 +19,31 @@ A branded, login-protected dashboard that pulls each client's numbers from **GoH
 
 Every metric is compared with the previous period of the same length. Date ranges: last 7 / 30 / 90 days, month to date, last month and year to date.
 
+## Tabs
+
+Each client sees six tabs:
+
+- **Summary**
+- **Enter numbers**
+- **Reports**
+- **Pipeline**
+- **Calendar**
+- **Leads**
+
+Admins also see Marketing, Geo and Settings.
+
+Reporting is consolidated:
+
+- **Summary** is the at-a-glance page.
+- **Reports** holds month by month plus **Year by year** (the former Trends tab; `/trends` forwards there).
+- The case log (former Production tab) opens from **Pipeline** and **Enter numbers**.
+- Outreach activity (former Engine tab) is linked from Summary when the CRM is connected.
+
+Settings → *What the client sees* can hide Enter numbers, Reports, Pipeline, Calendar or Leads.
+
 ## Monthly results (entered by the team)
 
-The top of the **Overview** is **Monthly results**. Each month the team (any client login, or an admin) opens **Enter or update monthly numbers**, picks the month and types five numbers:
+The top of the **Summary** is **Monthly results**. Each month the team (any client login, or an admin) opens the **Enter numbers** tab, picks the month and types five numbers (no Google Sheet needed). The tab also lists every month entered, with an Edit button for each:
 
 - **Appointments**
 - **Connected appointments**

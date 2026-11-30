@@ -45,14 +45,15 @@ export async function PipelineView(props: { client: Client; basePath: string; se
       {props.search.msg && <p className="flash" role="status">{props.search.msg}</p>}
       <section className="stack" style={{ gap: 14 }} aria-labelledby="pending-h">
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <div>
+          <div style={{ flex: 1 }}>
             <h2 id="pending-h" style={{ margin: 0 }}>Pending business</h2>
             <p className="muted small" style={{ margin: "4px 0 0" }}>
               Every submitted case that isn&apos;t paid yet. Status emails from the IMO move cases automatically; drag a card (or use its menu)
-              to move it yourself. Paid, declined and chargebacks are set on the{" "}
-              <Link href={props.basePath.replace(/\/pipeline$/, "/production")}>Production</Link> tab.
+              to move it yourself. Paid, declined and chargebacks are set in the{" "}
+              <Link href={props.basePath.replace(/\/pipeline$/, "/production")}>case log</Link>.
             </p>
           </div>
+          <Link className="btn sm" href={props.basePath.replace(/\/pipeline$/, "/production")}>Case log</Link>
         </div>
         <div className="kpi-grid five" aria-label="Pending totals">
           {[
@@ -73,7 +74,7 @@ export async function PipelineView(props: { client: Client; basePath: string; se
           <PendingBoard clientId={client.id} stages={stages} cards={pending} stuckDays={STUCK_DAYS} />
         ) : (
           <p className="card muted">
-            No pending cases. Log a case or import a status email on the Production tab, or set up production emails{admin ? " in Settings" : ""}.
+            No pending cases. Log a case or import a status email in the case log, or set up production emails{admin ? " in Settings" : ""}.
           </p>
         )}
       </section>

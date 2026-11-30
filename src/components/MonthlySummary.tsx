@@ -3,8 +3,7 @@ import { loadMonthly, loadReporting } from "@/lib/monthly";
 import { previousRange, type DateRange } from "@/lib/ranges";
 import { totalsIn, type Totals } from "@/lib/sheet";
 import type { Client } from "@/lib/types";
-import { MonthlyForm } from "./MonthlyForm";
-import { importMonthlyFile } from "@/app/actions/monthly";
+import Link from "next/link";
 
 const monthName = (d: Date) => d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
 
@@ -28,7 +27,9 @@ const ratio = (a?: number, b?: number) => (a !== undefined && b !== undefined &&
 const change = (now?: number, before?: number) => (now !== undefined && before !== undefined && before > 0 ? (now - before) / before : null);
 
 /** The five monthly numbers the team enters, with the rates worked out, for the Overview's selected range. */
-export async function MonthlySummary({ client, range, returnTo, msg }: { client: Client; range: DateRange; returnTo: string; msg?: string }) {
+export async function MonthlySummary({ client, range, base, msg }: { client: Client; range: DateRange; base: string; msg?: string }) {
+  const numbersHref = `${base}/numbers`;
+  const reportsHref = `${base}/reports`;
   const [reporting, entries] = await Promise.all([loadReporting(client.id), loadMonthly(client.id)]);
   const rows = reporting?.rows ?? [];
   const t: Totals = totalsIn(rows, range.start, range.end);
@@ -55,13 +56,6 @@ export async function MonthlySummary({ client, range, returnTo, msg }: { client:
     { label: "Paid rate", value: percent(ratio(t.paid, t.submitted), 0), sub: "Paid ÷ submitted business" },
   ];
 
-  // Month picker: this month back two years.
-  const now = new Date();
-  const months = Array.from({ length: 24 }, (_, i) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
-    return { value: d.toISOString().slice(0, 7), label: d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) };
-  });
-  const entered = Object.fromEntries(entries.map((e) => [e.month, e.values]));
   const last = entries[0];
 
   return (
@@ -72,7 +66,7 @@ export async function MonthlySummary({ client, range, returnTo, msg }: { client:
           <p className="muted small">
             {any
               ? `Entered by the team each month${last ? ` · last update ${new Date(last.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: client.timeZone })}${last.updatedBy ? ` by ${last.updatedBy}` : ""}` : ""}.`
-              : "No monthly numbers for this period yet. Enter them below."}
+              : "No monthly numbers for this period yet. Enter them on the Enter numbers tab."}
           </p>
         </div>
       </div>
@@ -95,26 +89,10 @@ export async function MonthlySummary({ client, range, returnTo, msg }: { client:
           </div>
         ))}
       </div>
-      <details style={{ marginTop: 18 }} open={!any || !!msg}>
-        <summary style={{ cursor: "pointer", fontWeight: 600 }}>Enter or update monthly numbers</summary>
-        <div style={{ marginTop: 12 }}>
-          <MonthlyForm clientId={client.id} returnTo={returnTo} months={months} entries={entered} />
-          <form action={importMonthlyFile} className="stack" style={{ gap: 8, marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--grid)" }}>
-            <h3 style={{ margin: 0 }}>Or import a spreadsheet</h3>
-            <p className="small secondary" style={{ margin: 0 }}>
-              Upload the production report (.xlsx or .csv): tabs like <i>Connected Appointments</i>, <i>Submitted Business</i>, <i>Paid
-              Business</i> and <i>Chargebacks</i>, with a block per year and months across. Every month in the file is filled in at once;
-              numbers already entered for measures the file doesn&apos;t have are kept.
-            </p>
-            <input type="hidden" name="clientId" value={client.id} />
-            <input type="hidden" name="returnTo" value={returnTo} />
-            <div className="row">
-              <input type="file" name="file" accept=".xlsx,.csv" required style={{ maxWidth: 360 }} />
-              <button className="btn primary" type="submit">Import</button>
-            </div>
-          </form>
-        </div>
-      </details>
+      <div className="row" style={{ marginTop: 16, justifyContent: "space-between" }}>
+        <Link className="btn primary" href={numbersHref}>{any ? "Enter or update monthly numbers" : "Enter this month's numbers"}</Link>
+        <Link className="small" href={reportsHref}>Month by month and year by year in Reports →</Link>
+      </div>
     </section>
   );
 }

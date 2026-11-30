@@ -27,7 +27,7 @@ export default async function AdminProductionPage({
       </p>
       <div className="stack">
         <ClientHeader client={client} subtitle="Submitted, paid and chargebacks by agent" />
-        <ClientTabs base={`/admin/clients/${id}`} active="production" admin />
+        <ClientTabs base={`/admin/clients/${id}`} active="pipeline" admin />
         <ProductionView client={client} basePath={`/admin/clients/${id}/production`} search={await searchParams} />
       </div>
     </AppShell>
